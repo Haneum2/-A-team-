@@ -12,6 +12,7 @@
 
 	<!-- Application Loggers -->
 	<logger name="org.mnu.controller" level="INFO" />
+	<logger name="org.mnu.notification" level="INFO" />
 
 	<!-- 3rdparty Loggers -->
 	<logger name="org.springframework.core" level="INFO" />
