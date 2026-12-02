@@ -2,6 +2,7 @@ package org.mnu.controller;
 
 import java.util.regex.Pattern;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
 import org.mnu.dao.MemberDao;
@@ -45,7 +46,7 @@ public class LoginController {
 	@RequestMapping(value = "/login", method = RequestMethod.POST)
 	public String login(@RequestParam("userId") String userId,
 			@RequestParam("password") String password,
-			HttpSession session, Model model) {
+			HttpServletRequest request, Model model) {
 
 		if (!PW_PATTERN.matcher(password).matches()) {
 			model.addAttribute("error", PW_RULE_MSG);
@@ -56,7 +57,7 @@ public class LoginController {
 			String hash = memberDao.findPasswordHash(userId.trim());
 			if (hash != null && passwordEncoder.matches(password, hash)) {
 				logger.info("Login success: {}", userId);
-				session.setAttribute("loginUser", userId.trim());
+				startAuthenticatedSession(request, userId.trim());
 				return "redirect:/";
 			}
 		} catch (DataAccessException e) {
@@ -79,7 +80,7 @@ public class LoginController {
 	public String register(@RequestParam("userId") String userId,
 			@RequestParam("password") String password,
 			@RequestParam("passwordConfirm") String passwordConfirm,
-			HttpSession session, Model model) {
+			HttpServletRequest request, Model model) {
 
 		String id = userId.trim();
 		String error = null;
@@ -107,8 +108,20 @@ public class LoginController {
 
 		logger.info("Sign-up success: {}", id);
 		// 가입 직후 자동 로그인하고 투자성향 진단으로 이동한다.
-		session.setAttribute("loginUser", id);
+		startAuthenticatedSession(request, id);
 		return "redirect:/survey";
+	}
+
+	/**
+	 * 세션 고정(Session Fixation) 공격 방지: 로그인 전 세션을 폐기하고 새 세션 ID 로 인증 정보를 저장한다.
+	 * (Servlet 2.5 환경이라 changeSessionId() 대신 invalidate 후 재발급)
+	 */
+	static void startAuthenticatedSession(HttpServletRequest request, String userId) {
+		HttpSession old = request.getSession(false);
+		if (old != null) {
+			old.invalidate();
+		}
+		request.getSession(true).setAttribute("loginUser", userId);
 	}
 
 	@RequestMapping(value = "/logout", method = RequestMethod.GET)
