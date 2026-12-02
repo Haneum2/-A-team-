@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 @Service
-public class DisclosureService implements InitializingBean {
+public class DisclosureService implements InitializingBean, DisposableBean {
 
     private static final Logger logger = LoggerFactory.getLogger(DisclosureService.class);
 
@@ -50,6 +51,9 @@ public class DisclosureService implements InitializingBean {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    // corpCode 주기 갱신 스케줄러 (컨텍스트 종료 시 destroy()에서 정리)
+    private ScheduledExecutorService scheduler;
+
     @Override
     public void afterPropertiesSet() {
         if (!isApiKeyConfigured()) {
@@ -57,10 +61,32 @@ public class DisclosureService implements InitializingBean {
             return;
         }
         loadCorpCodes();
-        ScheduledExecutorService sched = Executors.newSingleThreadScheduledExecutor();
-        sched.scheduleWithFixedDelay(new Runnable() {
+        scheduler = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
+            @Override public Thread newThread(Runnable r) {
+                Thread t = new Thread(r, "dart-corpcode-refresh");
+                t.setDaemon(true); // 톰캣 종료/재배포를 막지 않도록
+                return t;
+            }
+        });
+        scheduler.scheduleWithFixedDelay(new Runnable() {
             @Override public void run() { loadCorpCodes(); }
         }, 24L, 24L, TimeUnit.HOURS);
+    }
+
+    /** 재배포·종료 시 스케줄러 스레드가 남아 메모리 누수가 생기지 않도록 정리한다. */
+    @Override
+    public void destroy() {
+        if (scheduler == null) {
+            return;
+        }
+        scheduler.shutdownNow();
+        try {
+            if (!scheduler.awaitTermination(5, TimeUnit.SECONDS)) {
+                logger.warn("DART corpCode 스케줄러가 5초 안에 종료되지 않았습니다.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public boolean isApiKeyConfigured() {
