@@ -81,16 +81,7 @@ public class ClaudeRecommender implements InitializingBean {
 		if (client == null) {
 			throw new IllegalStateException("Claude API 키가 설정되지 않았습니다.");
 		}
-		StructuredMessageCreateParams<AiAnswer> params = MessageCreateParams.builder()
-				.model(MODEL)
-				.maxTokens(16000L)
-				// 안전 분류기가 요청을 거절하면 서버가 다른 모델로 자동 재시도한다.
-				.putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01")
-				.putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))
-				.system(systemPrompt)
-				.addUserMessage(userPrompt)
-				.outputConfig(AiAnswer.class)
-				.build();
+		StructuredMessageCreateParams<AiAnswer> params = buildParams(systemPrompt, userPrompt);
 
 		final List<AiPick> picks = new ArrayList<AiPick>();
 		client.messages().create(params).content().forEach(block ->
@@ -101,5 +92,19 @@ public class ClaudeRecommender implements InitializingBean {
 					}
 				}));
 		return picks;
+	}
+
+	/** 요청 파라미터. 응답 JSON 스키마는 AiAnswer 클래스에서 자동으로 만들어진다. (테스트에서 네트워크 없이 확인) */
+	static StructuredMessageCreateParams<AiAnswer> buildParams(String systemPrompt, String userPrompt) {
+		return MessageCreateParams.builder()
+				.model(MODEL)
+				.maxTokens(16000L)
+				// 안전 분류기가 요청을 거절하면 서버가 다른 모델로 자동 재시도한다.
+				.putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01")
+				.putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))
+				.system(systemPrompt)
+				.addUserMessage(userPrompt)
+				.outputConfig(AiAnswer.class)
+				.build();
 	}
 }
