@@ -26,6 +26,7 @@
 		.badge-positive { background: #d4edda; color: #155724; }
 		.badge-negative { background: #f8d7da; color: #721c24; }
 		.empty-msg { margin: 0; color: #888; font-size: 14px; }
+		.rec-cta { margin: 0 0 12px; }
 		@media (max-width: 720px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } }
 	</style>
 </head>
@@ -65,6 +66,7 @@
 							<a href="${ctx}/survey">다시 진단</a>
 						</div>
 						<p class="muted" style="margin-top:0;font-size:13px;"><c:out value="${pickDesc}"/></p>
+						<p class="rec-cta"><a class="btn small" href="${ctx}/recommend">내 성향에 맞는 종목 추천받기 &rarr;</a></p>
 						<c:choose>
 							<c:when test="${not hasMyStocks}">
 								<p class="empty-msg">보유 종목이나 관심종목을 추가하면 여기에 맞춤 정보가 표시됩니다.</p>
