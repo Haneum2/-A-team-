@@ -13,9 +13,10 @@
 
 	<bean id="hikariConfig" class="com.zaxxer.hikari.HikariConfig">
 		<property name="driverClassName" value="oracle.jdbc.driver.OracleDriver" />
-		<property name="jdbcUrl" value="jdbc:oracle:thin:@114.70.92.70:1522:XE"/>
-		<property name="username" value="223629"/>
-		<property name="password" value="223629"/>
+		<!-- 접속 정보는 db.properties 에서 읽는다 (db.properties.example 참고, 커밋 금지) -->
+		<property name="jdbcUrl" value="${db.url}"/>
+		<property name="username" value="${db.username}"/>
+		<property name="password" value="${db.password}"/>
 	</bean>
 
 	<bean id="dataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">

@@ -1,3 +1,4 @@
 target/
 src/main/resources/api.properties
 cp.txt
+src/main/resources/db.properties
